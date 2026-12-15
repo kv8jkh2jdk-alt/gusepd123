@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주차 시상 안내</title>
+<style>
+:root{--bg:#f6f5f3;--card:#fff;--ink:#1d1b1b;--sub:#6b6560;--line:#e2ded9;--red:#b3122a;--redbg:#fbeaec}
+@media (prefers-color-scheme:dark){:root{--bg:#161414;--card:#211e1e;--ink:#f1eeec;--sub:#a39d98;--line:#383333;--red:#ff6b7d;--redbg:#33191d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 16px 48px}h1{font-size:22px;margin:0 0 4px}.sub{color:var(--sub);font-size:14px;margin:0 0 14px}
+label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px}
+select{width:100%;padding:13px 12px;font:inherit;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:18px;padding:16px}
+h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+pre{white-space:pre-wrap;word-break:keep-all;margin:0;font:inherit;line-height:1.7}
+.copy{font:inherit;font-size:14px;padding:7px 14px;border:0;border-radius:6px;background:var(--red);color:#fff;cursor:pointer}.copy.done{background:#2a7a4b}
+.empty{color:var(--sub);background:var(--redbg);border-radius:8px;padding:12px;font-size:14px;margin:0}
+img{width:100%;height:auto;display:block;border-radius:6px}a{font-size:13px;color:var(--sub)}[hidden]{display:none!important}
+</style></head><body><main>
+<h1 id="ttl">주차 시상 안내</h1>
+<p class="sub">매니저 → 팀장 순서로 고르면 안내문이 만들어져요.</p>
+<label for="mgr">담당 매니저</label><select id="mgr"></select>
+<label for="per">팀장</label><select id="per" disabled></select>
+<div id="out" hidden>
+ <section><h2><span>시상 안내문</span><button class="copy" data-t="msg">복사</button></h2>
+  <pre id="msg"></pre><p class="empty" id="no" hidden>이 팀장 소속 회사의 이번 주 시상안이 아직 등록되지 않았어요.</p></section>
+ <section><h2><span>영업이슈</span><button class="copy" data-t="issue">복사</button></h2><pre id="issue"></pre></section>
+ <section id="planBox"><h2><span>시상안 리플렛</span></h2><img id="img" alt="시상안"><p><a id="dl" download>그림 저장</a></p></section>
+</div></main>
+<script src="data.js"></script><script src="engine.js"></script>
+<script>
+const $=id=>document.getElementById(id),D=DATA;
+document.title=D.week+' 시상 안내';$('ttl').textContent=D.week+' 시상 안내';
+const fill=(s,arr,ph)=>s.innerHTML=`<option value="">${ph}</option>`+arr.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+fill($('mgr'),[...new Set(D.people.map(p=>p.m))].sort().map(m=>[m,m]),'매니저 선택');
+$('mgr').onchange=()=>{$('out').hidden=true;const m=$('mgr').value;$('per').disabled=!m;
+ fill($('per'),D.people.map((p,i)=>[i,p]).filter(([i,p])=>p.m===m).sort((a,b)=>a[1].n.localeCompare(b[1].n,'ko')).map(([i,p])=>[i,`${p.n} (${p.b})`]),'팀장 선택');};
+$('per').onchange=()=>{const v=$('per').value;if(v==='')return($('out').hidden=true);
+ const p=D.people[v],t=buildMessage(D,p),plan=D.plans[p.c];$('out').hidden=false;
+ $('msg').hidden=!t;$('no').hidden=!!t;document.querySelector('[data-t=msg]').hidden=!t;
+ if(t)$('msg').textContent=t;$('issue').textContent=D.issue;
+ $('planBox').hidden=!(plan&&plan.img);if(plan&&plan.img){$('img').src=plan.img;$('dl').href=plan.img;}};
+document.querySelectorAll('.copy').forEach(b=>b.onclick=async()=>{const x=$(b.dataset.t).textContent;
+ try{await navigator.clipboard.writeText(x)}catch(e){const r=document.createRange();r.selectNodeContents($(b.dataset.t));getSelection().removeAllRanges();getSelection().addRange(r);document.execCommand('copy')}
+ b.textContent='복사됨';b.classList.add('done');setTimeout(()=>{b.textContent='복사';b.classList.remove('done')},1500)});
+</script></body></html>
